@@ -17,6 +17,12 @@ interface Course {
   batches?: Batch[];
 }
 
+interface EnrolledCourse extends Course {
+  enrollmentId?: string;
+  progress?: number;
+  completedLessons?: number[];
+}
+
 interface Batch {
   _id: string;
   courseId: string;
@@ -28,7 +34,7 @@ interface Batch {
 interface CourseState {
   courses: Course[];
   currentCourse: Course | null;
-  enrolledCourses: Course[];
+  enrolledCourses: EnrolledCourse[];
   loading: boolean;
   error: string | null;
   pagination: {
@@ -82,8 +88,11 @@ export const fetchCourses = createAsyncThunk(
     try {
       const response = await axios.get(`${API_URL}/courses`, { params });
       return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch courses');
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        return rejectWithValue(error.response?.data?.message || 'Failed to fetch courses');
+      }
+      return rejectWithValue('Failed to fetch courses');
     }
   }
 );
@@ -95,8 +104,11 @@ export const fetchCourseById = createAsyncThunk(
     try {
       const response = await axios.get(`${API_URL}/courses/${id}`);
       return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch course');
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        return rejectWithValue(error.response?.data?.message || 'Failed to fetch course');
+      }
+      return rejectWithValue('Failed to fetch course');
     }
   }
 );
@@ -104,7 +116,7 @@ export const fetchCourseById = createAsyncThunk(
 // Enroll in course
 export const enrollInCourse = createAsyncThunk(
   'courses/enrollInCourse',
-  async (data: { courseId: string; batchId?: string }, { rejectWithValue, getState }) => {
+  async (data: { courseId: string; batchId?: string }, { rejectWithValue }) => {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.post(
@@ -113,8 +125,11 @@ export const enrollInCourse = createAsyncThunk(
         { headers: { Authorization: `Bearer ${token}` } }
       );
       return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to enroll');
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        return rejectWithValue(error.response?.data?.message || 'Failed to enroll');
+      }
+      return rejectWithValue('Failed to enroll');
     }
   }
 );
@@ -129,8 +144,11 @@ export const fetchEnrolledCourses = createAsyncThunk(
         headers: { Authorization: `Bearer ${token}` },
       });
       return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to fetch enrolled courses');
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        return rejectWithValue(error.response?.data?.message || 'Failed to fetch enrolled courses');
+      }
+      return rejectWithValue('Failed to fetch enrolled courses');
     }
   }
 );
@@ -147,8 +165,11 @@ export const markLessonCompleted = createAsyncThunk(
         { headers: { Authorization: `Bearer ${token}` } }
       );
       return response.data;
-    } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to mark lesson as completed');
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        return rejectWithValue(error.response?.data?.message || 'Failed to mark lesson as completed');
+      }
+      return rejectWithValue('Failed to mark lesson as completed');
     }
   }
 );
@@ -197,7 +218,7 @@ const courseSlice = createSlice({
         state.error = action.payload as string;
       })
       // Enroll in Course
-      .addCase(enrollInCourse.fulfilled, (state) => {
+      .addCase(enrollInCourse.fulfilled, () => {
         // Refresh enrolled courses
       })
       // Fetch Enrolled Courses
@@ -208,7 +229,7 @@ const courseSlice = createSlice({
       .addCase(markLessonCompleted.fulfilled, (state, action) => {
         const enrollment = action.payload;
         const enrolledCourse = state.enrolledCourses.find(
-          (ec: any) => ec.enrollmentId === enrollment._id
+          (ec) => ec.enrollmentId === enrollment._id || ec._id === enrollment.course?._id
         );
         if (enrolledCourse) {
           enrolledCourse.progress = enrollment.progress;

@@ -12,7 +12,7 @@ export default function CourseDetailsPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { currentCourse, loading } = useAppSelector((state) => state.courses);
-  const { isAuthenticated, user } = useAppSelector((state) => state.auth);
+  const { isAuthenticated } = useAppSelector((state) => state.auth);
   const [selectedBatch, setSelectedBatch] = useState('');
   const [enrolling, setEnrolling] = useState(false);
 
@@ -36,8 +36,9 @@ export default function CourseDetailsPage() {
       })).unwrap();
       alert('Successfully enrolled in course!');
       router.push('/dashboard');
-    } catch (error: any) {
-      alert(error || 'Failed to enroll');
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Failed to enroll';
+      alert(errorMessage);
     } finally {
       setEnrolling(false);
     }
